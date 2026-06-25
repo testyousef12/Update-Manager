@@ -7,7 +7,7 @@ import { getClinicSettings } from '../../firebase/firestoreService';
 import {
   Stethoscope, LogOut, LayoutDashboard, Users, Sun, Moon, CreditCard,
   Building2, Phone, UserCog, Package, Calculator, BarChart2, ImageIcon,
-  ChevronDown, ChevronUp,
+  ChevronDown, ChevronUp, GitBranch,
 } from 'lucide-react';
 
 interface LayoutProps {
@@ -48,6 +48,7 @@ export function Layout({ children }: LayoutProps) {
     ];
     if (userRole === 'doctor') return [
       { label: 'لوحة الطبيب', path: '/doctor', icon: LayoutDashboard },
+      { label: 'الأفرع', path: '/doctor/branches', icon: GitBranch },
       {
         label: 'الإدارة',
         path: '/doctor/manage',
