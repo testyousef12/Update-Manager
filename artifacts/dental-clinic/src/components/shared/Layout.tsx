@@ -5,7 +5,9 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { OfflineBadge } from './OfflineBadge';
 import { getClinicSettings } from '../../firebase/firestoreService';
 import {
-  Stethoscope, LogOut, LayoutDashboard, Users, Sun, Moon, CreditCard, Building2, Phone,
+  Stethoscope, LogOut, LayoutDashboard, Users, Sun, Moon, CreditCard,
+  Building2, Phone, UserCog, Package, Calculator, BarChart2, ImageIcon,
+  ChevronDown, ChevronUp,
 } from 'lucide-react';
 
 interface LayoutProps {
@@ -13,11 +15,19 @@ interface LayoutProps {
   title?: string;
 }
 
+interface NavItem {
+  label: string;
+  path: string;
+  icon: React.ElementType;
+  children?: { label: string; path: string; icon: React.ElementType }[];
+}
+
 export function Layout({ children }: LayoutProps) {
   const { userProfile, userRole, signOut, clinicId } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [location, navigate] = useLocation();
   const [bgImage, setBgImage] = useState<string | null>(null);
+  const [doctorMenuOpen, setDoctorMenuOpen] = useState(true);
 
   useEffect(() => {
     if (!clinicId) return;
@@ -32,19 +42,37 @@ export function Layout({ children }: LayoutProps) {
     return () => window.removeEventListener('clinic-bg-changed', handler);
   }, [clinicId]);
 
-  const navItems = (() => {
+  const navItems: NavItem[] = (() => {
     if (userRole === 'superadmin') return [
       { label: 'لوحة التحكم', path: '/admin', icon: LayoutDashboard },
     ];
     if (userRole === 'doctor') return [
       { label: 'لوحة الطبيب', path: '/doctor', icon: LayoutDashboard },
-      { label: 'الأفرع', path: '/doctor/branches', icon: Building2 },
+      {
+        label: 'الإدارة',
+        path: '/doctor/manage',
+        icon: Building2,
+        children: [
+          { label: 'السكرتارية', path: '/doctor/secretaries', icon: UserCog },
+          { label: 'الأطباء', path: '/doctor/doctors', icon: Stethoscope },
+          { label: 'المخزن', path: '/doctor/warehouse', icon: Package },
+          { label: 'المحاسبة', path: '/doctor/accounting', icon: Calculator },
+          { label: 'الإحصائيات', path: '/doctor/statistics', icon: BarChart2 },
+          { label: 'المظهر', path: '/doctor/appearance', icon: ImageIcon },
+        ],
+      },
     ];
     return [
       { label: 'المرضى', path: '/secretary', icon: Users },
       { label: 'المالية', path: '/secretary/finance', icon: CreditCard },
     ];
   })();
+
+  const isActive = (path: string) =>
+    location === path || (path !== '/doctor' && location.startsWith(path + '/'));
+
+  const isGroupActive = (item: NavItem) =>
+    item.children?.some((c) => location === c.path || location.startsWith(c.path + '/'));
 
   return (
     <div
@@ -69,7 +97,7 @@ export function Layout({ children }: LayoutProps) {
             : 'bg-white dark:bg-slate-800 border-l border-slate-200 dark:border-slate-700'
         }`}>
           {/* Logo */}
-          <div className="px-5 py-6 border-b border-slate-100 dark:border-slate-700">
+          <div className="px-5 py-5 border-b border-slate-100 dark:border-slate-700">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-md">
                 <Stethoscope className="w-5 h-5 text-white" />
@@ -80,7 +108,7 @@ export function Layout({ children }: LayoutProps) {
               </div>
             </div>
             {userProfile && (
-              <div className="mt-4 px-3 py-2.5 bg-slate-50 dark:bg-slate-700 rounded-xl">
+              <div className="mt-3 px-3 py-2 bg-slate-50 dark:bg-slate-700 rounded-xl">
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">{userProfile.displayName}</p>
                 <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
                   {userRole === 'superadmin' ? '🔑 مشرف عام' : userRole === 'doctor' ? '🩺 طبيب' : '🗂️ سكرتارية'}
@@ -90,38 +118,81 @@ export function Layout({ children }: LayoutProps) {
           </div>
 
           {/* Nav */}
-          <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-            {navItems.map(({ label, path, icon: Icon }) => {
-              const active = location === path || location.startsWith(path + '/');
+          <nav className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
+            {navItems.map((item) => {
+              if (item.children) {
+                const groupActive = isGroupActive(item);
+                return (
+                  <div key={item.path}>
+                    {/* Group header */}
+                    <button
+                      onClick={() => setDoctorMenuOpen((v) => !v)}
+                      className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                        groupActive
+                          ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20'
+                          : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      <item.icon className="w-4 h-4 shrink-0" />
+                      <span className="flex-1 text-right">{item.label}</span>
+                      {doctorMenuOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    </button>
+                    {/* Children */}
+                    {doctorMenuOpen && (
+                      <div className="mr-3 mt-0.5 border-r-2 border-slate-100 dark:border-slate-700 pr-1 space-y-0.5">
+                        {item.children.map((child) => {
+                          const active = isActive(child.path);
+                          return (
+                            <button
+                              key={child.path}
+                              onClick={() => navigate(child.path)}
+                              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+                                active
+                                  ? 'bg-blue-600 text-white shadow-sm'
+                                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                              }`}
+                            >
+                              <child.icon className="w-3.5 h-3.5 shrink-0" />
+                              {child.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              const active = isActive(item.path);
               return (
                 <button
-                  key={path}
-                  onClick={() => navigate(path)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
+                  key={item.path}
+                  onClick={() => navigate(item.path)}
+                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
                     active
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  {label}
+                  <item.icon className="w-4 h-4 shrink-0" />
+                  {item.label}
                 </button>
               );
             })}
           </nav>
 
           {/* Bottom actions */}
-          <div className="px-3 pb-3 pt-3 border-t border-slate-100 dark:border-slate-700 space-y-1">
+          <div className="px-3 pb-3 pt-3 border-t border-slate-100 dark:border-slate-700 space-y-0.5">
             <button
               onClick={toggleTheme}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
               {theme === 'dark' ? 'وضع النهار' : 'وضع الليل'}
             </button>
             <button
               onClick={() => void signOut()}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition"
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition"
             >
               <LogOut className="w-4 h-4 shrink-0" />
               تسجيل الخروج

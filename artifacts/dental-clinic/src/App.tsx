@@ -1,6 +1,7 @@
 import { Switch, Route, Router as WouterRouter } from 'wouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './contexts/AuthContext';
+import { ThemeProvider } from './contexts/ThemeContext';
 import { ProtectedRoute } from './components/shared/ProtectedRoute';
 import Login from './pages/Login';
 import Unauthorized from './pages/Unauthorized';
@@ -9,6 +10,12 @@ import DoctorPage from './pages/DoctorPage';
 import DoctorBranchesPage from './pages/DoctorBranchesPage';
 import SecretaryPage from './pages/SecretaryPage';
 import SecretaryFinancePage from './pages/SecretaryFinancePage';
+import SecretariesPage from './pages/doctor/SecretariesPage';
+import DoctorsPage from './pages/doctor/DoctorsPage';
+import WarehousePage from './pages/doctor/WarehousePage';
+import AccountingPage from './pages/doctor/AccountingPage';
+import StatisticsPage from './pages/doctor/StatisticsPage';
+import AppearancePage from './pages/doctor/AppearancePage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -30,14 +37,7 @@ function Router() {
         )}
       </Route>
 
-      <Route path="/doctor">
-        {() => (
-          <ProtectedRoute allowedRoles={['doctor']}>
-            <DoctorPage />
-          </ProtectedRoute>
-        )}
-      </Route>
-
+      {/* Doctor routes */}
       <Route path="/doctor/branches">
         {() => (
           <ProtectedRoute allowedRoles={['doctor']}>
@@ -46,6 +46,63 @@ function Router() {
         )}
       </Route>
 
+      <Route path="/doctor/secretaries">
+        {() => (
+          <ProtectedRoute allowedRoles={['doctor']}>
+            <SecretariesPage />
+          </ProtectedRoute>
+        )}
+      </Route>
+
+      <Route path="/doctor/doctors">
+        {() => (
+          <ProtectedRoute allowedRoles={['doctor']}>
+            <DoctorsPage />
+          </ProtectedRoute>
+        )}
+      </Route>
+
+      <Route path="/doctor/warehouse">
+        {() => (
+          <ProtectedRoute allowedRoles={['doctor']}>
+            <WarehousePage />
+          </ProtectedRoute>
+        )}
+      </Route>
+
+      <Route path="/doctor/accounting">
+        {() => (
+          <ProtectedRoute allowedRoles={['doctor']}>
+            <AccountingPage />
+          </ProtectedRoute>
+        )}
+      </Route>
+
+      <Route path="/doctor/statistics">
+        {() => (
+          <ProtectedRoute allowedRoles={['doctor']}>
+            <StatisticsPage />
+          </ProtectedRoute>
+        )}
+      </Route>
+
+      <Route path="/doctor/appearance">
+        {() => (
+          <ProtectedRoute allowedRoles={['doctor']}>
+            <AppearancePage />
+          </ProtectedRoute>
+        )}
+      </Route>
+
+      <Route path="/doctor">
+        {() => (
+          <ProtectedRoute allowedRoles={['doctor']}>
+            <DoctorPage />
+          </ProtectedRoute>
+        )}
+      </Route>
+
+      {/* Secretary routes */}
       <Route path="/secretary/finance">
         {() => (
           <ProtectedRoute allowedRoles={['doctor', 'secretary']}>
@@ -81,9 +138,11 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-          <Router />
-        </WouterRouter>
+        <ThemeProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+            <Router />
+          </WouterRouter>
+        </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>
   );
