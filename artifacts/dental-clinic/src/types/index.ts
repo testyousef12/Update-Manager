@@ -172,4 +172,7 @@ export interface Bill {
 
 export interface ClinicSettings {
   backgroundImage?: string;
+  hotSmsToken?: string;
+  hotSmsSender?: string;
+  hotSmsAutoSend?: boolean;
 }
